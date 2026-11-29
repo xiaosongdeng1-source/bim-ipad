@@ -7636,6 +7636,290 @@ function createFDWModelLibrary(THREE,options={}){
     if(['W','D','H','L'].includes(k)&&!/角|颜色|款式/.test(p.label))p.max=Math.max(typeof p.max==='function'?p.max():p.max,12);
   }
 
+// BEGIN CLAUDE_GARDEN_MODELS_20261128 （花园：遮阳伞、藤编椅、亚麻桌布餐桌、花池花境、木栅栏、绣球、观赏草）
+  (function () {
+    function std(c, r, o) { return new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r == null ? 0.8 : r }, o || {})); }
+    var GM = {
+      linen: std(0xefe9dc, 0.95), runner: std(0x7f8a6e, 0.95), rattan: std(0xc49a5f, 0.72), rattanDark: std(0xa77c45, 0.75),
+      canopy: std(0xf3efe6, 0.9, { side: THREE.DoubleSide }), pole: std(0x7b7b76, 0.45, { metalness: 0.5 }), base: std(0x3b3b3a, 0.6),
+      concrete: std(0xd8d3c8, 0.92), cap: std(0xe4dfd5, 0.85), soil: std(0x4a3b2c, 1),
+      leaf: std(0x5f7d4a, 0.8, { side: THREE.DoubleSide }), leafDark: std(0x4b6a3c, 0.85), agave: std(0x6f9061, 0.7, { side: THREE.DoubleSide }),
+      grass: std(0x9da66d, 0.85, { side: THREE.DoubleSide }), plume: std(0xd9caa4, 0.9),
+      blue: std(0x8fa5dc, 0.8), lilac: std(0xb79cd8, 0.8), pink: std(0xe2a7c4, 0.8), white: std(0xf2efe6, 0.8),
+      teak: std(0xa9774b, 0.75), teak2: std(0x9b6a40, 0.78), glass: std(0xcfe3dc, 0.15, { transparent: true, opacity: 0.55 }),
+      plate: std(0xf7f5f0, 0.4), lemon: std(0xe9c443, 0.55), bottle: std(0x2f4a3a, 0.3), flower: std(0xf4f1e8, 0.85)
+    };
+    var V3 = THREE.Vector3;
+    function M4(x, y, z, rx, ry, rz, sx, sy, sz) {
+      var m = new THREE.Matrix4();
+      m.compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0, 'YXZ')), new V3(sx || 1, sy || sx || 1, sz || sx || 1));
+      return m;
+    }
+    // 把很多小几何体合成一个，减少网格数量
+    function merge(list) {
+      var pos = [], nor = [], n = 0;
+      list.forEach(function (it) {
+        var g = it[0].index ? it[0].toNonIndexed() : it[0].clone();
+        g.applyMatrix4(it[1]); if (!g.attributes.normal) g.computeVertexNormals();
+        pos.push(g.attributes.position.array); nor.push(g.attributes.normal.array); n += g.attributes.position.array.length; g.dispose();
+      });
+      var P = new Float32Array(n), N = new Float32Array(n), o = 0;
+      for (var i = 0; i < pos.length; i++) { P.set(pos[i], o); N.set(nor[i], o); o += pos[i].length; }
+      var out = new THREE.BufferGeometry();
+      out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+      return out;
+    }
+    function blade(h, w, bend) {
+      var g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-w / 2, 0, 0, w / 2, 0, 0, bend, h, 0]), 3));
+      g.computeVertexNormals(); return g;
+    }
+    // ---- 单件 ----
+    function rattanChair(g) {
+      var A = [], B = [], legH = 0.45;
+      [[-0.23, -0.21], [0.23, -0.21], [-0.23, 0.21], [0.23, 0.21]].forEach(function (p) {
+        A.push([new THREE.CylinderGeometry(0.014, 0.017, legH, 8), M4(p[0] * 1.04, legH / 2, p[1] * 1.04, p[1] > 0 ? 0.06 : -0.06, 0, p[0] > 0 ? -0.05 : 0.05)]);
+      });
+      A.push([new THREE.TorusGeometry(0.255, 0.016, 8, 40), M4(0, legH, 0, Math.PI / 2, 0, 0, 1, 0.92, 1)]);         // 座圈
+      B.push([new THREE.CylinderGeometry(0.245, 0.245, 0.03, 32), M4(0, legH + 0.005, 0, 0, 0, 0, 1, 1, 0.92)]);       // 编织座面
+      var R = 0.27, by = 0.5, bz = -0.2, sy = 1.15;
+      A.push([new THREE.TorusGeometry(R, 0.017, 8, 40, Math.PI), M4(0, by, bz, 0, 0, 0, 1, sy, 1)]);                    // 靠背拱
+      A.push([new THREE.TorusGeometry(R * 0.78, 0.011, 6, 32, Math.PI), M4(0, by, bz, 0, 0, 0, 1, sy * 0.95, 1)]);
+      for (var i = -4; i <= 4; i++) {                                                                                   // 竖藤条
+        var x = i * R / 5, top = by + Math.sqrt(Math.max(0, R * R - x * x)) * sy, h = top - (legH + 0.02);
+        B.push([new THREE.CylinderGeometry(0.008, 0.008, h, 6), M4(x, legH + 0.02 + h / 2, bz, 0, 0, 0)]);
+      }
+      [-1, 1].forEach(function (s) {                                                                                    // 扶手
+        A.push([new THREE.CylinderGeometry(0.013, 0.013, 0.36, 8), M4(s * 0.265, 0.64, -0.03, Math.PI / 2 - 0.12, 0, 0)]);
+        A.push([new THREE.CylinderGeometry(0.012, 0.012, 0.2, 8), M4(s * 0.255, 0.55, 0.13, 0.2, 0, 0)]);
+      });
+      mesh(merge(A), GM.rattanDark, 0, 0, 0, g); mesh(merge(B), GM.rattan, 0, 0, 0, g);
+    }
+    function linenTable(g, L, W, deco) {
+      var H = 0.75, c = 0.03, drop = 0.28, t = 0.008;
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) { box(0.05, H - 0.005, 0.05, GM.teak, s[0] * (L / 2 - 0.08), (H - 0.005) / 2, s[1] * (W / 2 - 0.08), g); });
+      box(L + 2 * c, 0.02, W + 2 * c, GM.linen, 0, H, 0, g);
+      box(L + 2 * c, drop, t, GM.linen, 0, H - drop / 2, W / 2 + c, g); box(L + 2 * c, drop, t, GM.linen, 0, H - drop / 2, -W / 2 - c, g);
+      box(t, drop, W + 2 * c, GM.linen, L / 2 + c, H - drop / 2, 0, g); box(t, drop, W + 2 * c, GM.linen, -L / 2 - c, H - drop / 2, 0, g);
+      box(L + 2 * c + 0.01, 0.004, 0.36, GM.runner, 0, H + 0.012, 0, g);                                                // 桌旗
+      box(0.004, 0.3, 0.36, GM.runner, L / 2 + c + 0.006, H - 0.14, 0, g); box(0.004, 0.3, 0.36, GM.runner, -L / 2 - c - 0.006, H - 0.14, 0, g);
+      if (!deco) return H + 0.02;
+      var top = H + 0.014;
+      [[-L / 4, W / 4], [L / 4, -W / 4], [L / 5, W / 4]].forEach(function (p) { mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.015, 32), GM.plate, p[0], top + 0.008, p[1], g); });
+      mesh(new THREE.CylinderGeometry(0.15, 0.11, 0.05, 32), GM.plate, -L / 5, top + 0.025, -0.05, g);                // 柠檬盘
+      var lem = []; for (var i = 0; i < 7; i++) lem.push([new THREE.SphereGeometry(0.035, 12, 10), M4(-L / 5 + Math.cos(i) * 0.07 * (i % 3), top + 0.075, -0.05 + Math.sin(i * 1.7) * 0.06)]);
+      mesh(merge(lem), GM.lemon, 0, 0, 0, g);
+      mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.2, 20), GM.glass, 0.05, top + 0.1, 0, g);                       // 花瓶
+      var fl = []; for (i = 0; i < 11; i++) { var a = i * 2.4, r = 0.03 + 0.06 * (i % 4) / 3; fl.push([new THREE.IcosahedronGeometry(0.055, 1), M4(0.05 + Math.cos(a) * r, top + 0.3 + (i % 3) * 0.035, Math.sin(a) * r)]); }
+      mesh(merge(fl), GM.flower, 0, 0, 0, g);
+      var lv = []; for (i = 0; i < 8; i++) lv.push([new THREE.ConeGeometry(0.025, 0.14, 5), M4(0.05 + Math.cos(i * 0.8) * 0.1, top + 0.24, Math.sin(i * 0.8) * 0.1, Math.cos(i * 0.8) * 1.1, 0, -Math.sin(i * 0.8) * 1.1, 1, 1, 0.3)]);
+      mesh(merge(lv), GM.leaf, 0, 0, 0, g);
+      mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.24, 16), GM.bottle, -L / 3, top + 0.12, W / 5, g);
+      return top + 0.42;
+    }
+    function parasol(g, D, H) {
+      var R = D / 2, N = 12;
+      mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.07, 32), GM.base, 0, 0.035, 0, g);
+      mesh(new THREE.CylinderGeometry(0.022, 0.022, H, 12), GM.pole, 0, H / 2, 0, g);
+      mesh(new THREE.ConeGeometry(R, 0.42, 64, 1, true), GM.canopy, 0, H - 0.21 - 0.02, 0, g, { noRecv: true });
+      var v = new THREE.CylinderGeometry(R, R, 0.16, 192, 1, true), p = v.attributes.position;
+      for (var i = 0; i < p.count; i++) if (p.getY(i) < 0) { var a = Math.atan2(p.getZ(i), p.getX(i)); p.setY(i, -0.08 + 0.065 * (1 - Math.abs(Math.cos(a * N / 2)))); }
+      v.computeVertexNormals(); mesh(v, GM.canopy, 0, H - 0.44 - 0.08 + 0.08, 0, g, { noRecv: true });
+      mesh(new THREE.SphereGeometry(0.035, 12, 10), GM.pole, 0, H + 0.01, 0, g);
+    }
+    function hydrangea(g, x, y, z, s, col) {
+      var f = [], h = [];
+      for (var i = 0; i < 7; i++) { var a = i * 0.9; f.push([new THREE.IcosahedronGeometry(0.17 * s, 1), M4(x + Math.cos(a) * 0.14 * s, y + 0.16 * s + (i % 2) * 0.08 * s, z + Math.sin(a) * 0.12 * s)]); }
+      for (i = 0; i < 8; i++) { var b = i * 0.79 + 0.3; h.push([new THREE.IcosahedronGeometry(0.085 * s, 1), M4(x + Math.cos(b) * 0.17 * s, y + 0.3 * s + (i % 3) * 0.06 * s, z + Math.sin(b) * 0.15 * s)]); }
+      mesh(merge(f), GM.leafDark, 0, 0, 0, g); mesh(merge(h), col, 0, 0, 0, g);
+    }
+    function grass(g, x, y, z, s, seed) {
+      var r = rng(seed), B = [], P = [];
+      for (var i = 0; i < 46; i++) {
+        var a = r() * Math.PI * 2, h = (0.45 + r() * 0.4) * s, lean = 0.15 + r() * 0.5;
+        var m = M4(x + Math.cos(a) * 0.05 * s, y, z + Math.sin(a) * 0.05 * s, -lean * Math.sin(a) * 0.6, a, lean * Math.cos(a) * 0.6);
+        B.push([blade(h, 0.022 * s, 0), m]);
+        if (i % 4 === 0) { var tip = new V3(0, h, 0).applyMatrix4(m); P.push([new THREE.ConeGeometry(0.018 * s, 0.14 * s, 6), M4(tip.x, tip.y, tip.z, 0, 0, 0)]); }
+      }
+      mesh(merge(B), GM.grass, 0, 0, 0, g, { noCast: true }); if (P.length) mesh(merge(P), GM.plume, 0, 0, 0, g);
+    }
+    function agave(g, x, y, z, s) {
+      var L = [];
+      for (var i = 0; i < 11; i++) { var a = i * 2.39, t = 0.35 + (i % 3) * 0.25; L.push([new THREE.ConeGeometry(0.07 * s, 0.75 * s, 6), M4(x + Math.cos(a) * 0.12 * t * s, y + 0.3 * s, z + Math.sin(a) * 0.12 * t * s, Math.sin(a) * t, 0, -Math.cos(a) * t, 1, 1, 0.28)]); }
+      mesh(merge(L), GM.agave, 0, 0, 0, g);
+    }
+    function piece(g, x, z, ry) { var c = new THREE.Group(); c.position.set(x || 0, 0, z || 0); c.rotation.y = ry || 0; g.add(c); return c; }
+    var GG = '花园';
+    TYPES.gdParasol = {
+      name: '荷叶边遮阳伞', sub: '花园 · 米白伞面荷叶边 · 伞径与高度可调', group: GG, space: '花园',
+      params: { D: { label: '伞径', min: 2, max: 4, def: 3 }, H: { label: '高度', min: 2.2, max: 2.9, def: 2.5 } }, mats: [], handles: { len: { k: 'D' }, h: { k: 'H' } },
+      build: function (g, P) { parasol(g, P.D, P.H); return { bx: P.D / 2, top: P.H, zf: P.D / 2, zc: 0, hy: 1.2, info: '伞径 ' + Math.round(P.D * 1000) + ' · 高 ' + Math.round(P.H * 1000) + ' mm' }; }
+    };
+    TYPES.gdRattanChair = {
+      name: '藤编餐椅', sub: '花园 · 藤编拱形靠背 · 扶手', group: GG, space: '花园', params: {}, mats: [], handles: {},
+      build: function (g) { rattanChair(g); return { bx: 0.29, top: 0.82, zf: 0.28, zc: 0, hy: 0.5, info: '藤编餐椅 560 × 560 × 820 mm' }; }
+    };
+    TYPES.gdLinenTable = {
+      name: '亚麻桌布餐桌', sub: '花园 · 米白亚麻桌布 + 鼠尾草绿桌旗 · 桌上花艺与餐具', group: GG, space: '花园',
+      params: { L: { label: '桌长', min: 1.2, max: 3.2, def: 2.2 }, W: { label: '桌宽', min: 0.75, max: 1.3, def: 0.95 } }, mats: [], handles: { len: { k: 'L' }, dep: { k: 'W' } },
+      build: function (g, P) { var top = linenTable(g, P.L, P.W, true); return { bx: P.L / 2, top: top, zf: P.W / 2, zc: 0, hy: 0.8, info: '桌 ' + Math.round(P.L * 1000) + ' × ' + Math.round(P.W * 1000) + ' mm · 含桌布桌旗' }; }
+    };
+    TYPES.gdDiningSet = {
+      name: '花园餐桌椅组合', sub: '花园 · 亚麻桌布餐桌 + 藤编椅 + 荷叶边遮阳伞 · 可右键「解开组合」后删掉不要的', group: GG, space: '花园',
+      params: { L: { label: '桌长', min: 1.4, max: 3.2, def: 2.2 }, W: { label: '桌宽', min: 0.8, max: 1.3, def: 0.95 }, N: { label: '椅数（每边）', min: 1, max: 3, def: 2 }, U: { label: '遮阳伞（0 无 / 1 有）', min: 0, max: 1, def: 1 } },
+      mats: [], handles: { len: { k: 'L' }, dep: { k: 'W' } },
+      build: function (g, P) {
+        var L = P.L, W = P.W, n = Math.round(P.N), off = W / 2 + 0.38;
+        linenTable(piece(g), L, W, true);
+        for (var i = 0; i < n; i++) { var x = -L / 2 + L * (i + 0.5) / n; rattanChair(piece(g, x, off, Math.PI)); rattanChair(piece(g, x, -off, 0)); }
+        if (P.U >= 0.5) parasol(piece(g, -L / 2 - 0.45, -off - 0.1), 3, 2.5);
+        return { bx: L / 2 + 0.6, top: P.U >= 0.5 ? 2.5 : 1.2, zf: off + 0.3, zc: 0, hy: 1, info: '餐桌 ' + Math.round(L * 1000) + ' × ' + Math.round(W * 1000) + ' · 藤编椅 ' + n * 2 + ' 把' + (P.U >= 0.5 ? ' · 遮阳伞 Ø3000' : '') };
+      }
+    };
+    TYPES.gdPlanter = {
+      name: '混凝土花池花境', sub: '花园 · 米灰混凝土花池 · 绣球 / 观赏草 / 龙舌兰按长度阵列', group: GG, space: '花园',
+      params: { L: { label: '长度', min: 1, max: 10, def: 3 }, D: { label: '深度', min: 0.4, max: 1.4, def: 0.7 }, H: { label: '池高', min: 0.25, max: 1, def: 0.55 } },
+      mats: [], handles: { len: { k: 'L' }, dep: { k: 'D' }, h: { k: 'H' } },
+      build: function (g, P) {
+        var L = P.L, D = P.D, H = P.H, t = 0.08;
+        box(L, H, t, GM.concrete, 0, H / 2, D / 2 - t / 2, g); box(L, H, t, GM.concrete, 0, H / 2, -D / 2 + t / 2, g);
+        box(t, H, D - 2 * t, GM.concrete, L / 2 - t / 2, H / 2, 0, g); box(t, H, D - 2 * t, GM.concrete, -L / 2 + t / 2, H / 2, 0, g);
+        box(L - 2 * t, 0.04, D - 2 * t, GM.soil, 0, H - 0.06, 0, g, { noCast: true });
+        var n = Math.max(1, Math.round((L - 0.2) / 0.5)), cols = [GM.blue, GM.white, GM.pink, GM.lilac], s = Math.min(1.2, (D - 0.16) / 0.5 + 0.3);
+        for (var i = 0; i < n; i++) {
+          var x = -L / 2 + 0.1 + (L - 0.2) * (i + 0.5) / n, k = i % 4, z = ((i * 37) % 7 - 3) * 0.012;
+          if (k === 1) grass(g, x, H - 0.04, z, s, 11 + i); else if (k === 3 && n > 3) agave(g, x, H - 0.04, z, s); else hydrangea(g, x, H - 0.04, z, s, cols[(i >> 1) % 4]);
+        }
+        return { bx: L / 2, top: H + 0.8, zf: D / 2, zc: 0, hy: 0.6, info: '花池 ' + Math.round(L * 1000) + ' × ' + Math.round(D * 1000) + ' × ' + Math.round(H * 1000) + ' mm · 植物 ' + n + ' 丛' };
+      }
+    };
+    TYPES.gdFence = {
+      name: '柚木横条栅栏', sub: '花园 · 横向木条 + 立柱按 1.8 m 阵列', group: GG, space: '花园',
+      params: { L: { label: '长度', min: 1, max: 12, def: 4 }, H: { label: '高度', min: 1, max: 2.4, def: 1.8 } }, mats: [], handles: { len: { k: 'L', shift: 1 }, h: { k: 'H' } },
+      build: function (g, P) {
+        var L = P.L, H = P.H, posts = Math.max(1, Math.ceil(L / 1.8)), slat = 0.095, gap = 0.018, n = Math.floor(H / (slat + gap)), i;
+        for (i = 0; i <= posts; i++) box(0.08, H + 0.04, 0.08, GM.teak2, -L / 2 + L * i / posts, (H + 0.04) / 2, -0.03, g);
+        for (i = 0; i < n; i++) box(L, slat, 0.02, i % 3 === 1 ? GM.teak2 : GM.teak, 0, 0.03 + slat / 2 + i * (slat + gap), 0.02, g);
+        return { bx: L / 2, top: H, zf: 0.05, zc: 0, hy: 1, info: '栅栏 ' + Math.round(L * 1000) + ' × ' + Math.round(H * 1000) + ' mm · 木条 ' + n + ' 道' };
+      }
+    };
+    TYPES.gdHydrangea = {
+      name: '绣球花丛', sub: '花园 · 蓝 / 粉 / 白 / 紫 四色可选', group: GG, space: '花园',
+      params: { D: { label: '冠幅', min: 0.4, max: 1.4, def: 0.8 }, C: { label: '颜色（1 蓝 2 白 3 粉 4 紫）', min: 1, max: 4, def: 1 } }, mats: [], handles: { len: { k: 'D' } },
+      build: function (g, P) { var s = P.D / 0.6; hydrangea(g, 0, 0, 0, s, [GM.blue, GM.white, GM.pink, GM.lilac][Math.round(P.C) - 1]); return { bx: P.D / 2, top: 0.5 * s, zf: P.D / 2, zc: 0, hy: 0.3, info: '冠幅 ' + Math.round(P.D * 1000) + ' mm' }; }
+    };
+    TYPES.gdGrass = {
+      name: '观赏草', sub: '花园 · 细叶芒带穗', group: GG, space: '花园',
+      params: { D: { label: '高度', min: 0.4, max: 1.4, def: 0.8 } }, mats: [], handles: {},
+      build: function (g, P) { grass(g, 0, 0, 0, P.D / 0.8, 5); return { bx: 0.35, top: P.D, zf: 0.35, zc: 0, hy: 0.4, info: '观赏草 高 ' + Math.round(P.D * 1000) + ' mm' }; }
+    };
+  })();
+// END CLAUDE_GARDEN_MODELS_20261128
+// BEGIN CLAUDE_MINIMAL_DOORS_20261128 （极简室内门 4 款：黑色平板 / 极窄黑框渐变玻璃 / 隐形门 / 极窄黑框长虹玻璃）
+  (function () {
+    function std(c, r, o) { return new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r == null ? 0.6 : r }, o || {})); }
+    function gradTex(stops) {
+      var c = document.createElement('canvas'); c.width = 8; c.height = 256; var x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256);
+      stops.forEach(function (s) { gr.addColorStop(s[0], s[1]); }); x.fillStyle = gr; x.fillRect(0, 0, 8, 256);
+      var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+    }
+    var DM = {
+      black: std(0x1d1d1e, 0.55), blackLeaf: std(0x262627, 0.7), alu: std(0x161617, 0.35, { metalness: 0.6 }),
+      greige: std(0xcfc6ba, 0.6), gap: std(0x2a2724, 0.9), white: std(0xf1efea, 0.35, { metalness: 0.2 }), lining: std(0xd8d1c6, 0.7),
+      gradGlass: std(0xffffff, 0.25, { map: gradTex([[0, '#c9922f'], [0.35, '#b0905e'], [0.7, '#a59a8c'], [1, '#6d655d']]), transparent: true, opacity: 0.93 }),
+      fluteBack: std(0xffffff, 0.4, { map: gradTex([[0, '#d6a24b'], [0.6, '#c9ad83'], [0.85, '#a9947a'], [1, '#8a7a68']]), transparent: true, opacity: 0.9 }),
+      flute: std(0xc8913f, 0.25, { transparent: true, opacity: 0.22, metalness: 0.1 })
+    };
+    // 门扇放进铰链组：开门动画沿左边转
+    function hinge(g, W) { var p = new THREE.Group(); p.position.x = -W / 2; g.add(p); g.userData.hinges = [{ pivot: p, sign: 1 }]; return p; }
+    function lining(g, W, H, mat) {                                                    // 门洞内侧筒子板（贴墙面以内）
+      box(0.012, H, 0.12, mat, -W / 2 + 0.006, H / 2, -0.06, g); box(0.012, H, 0.12, mat, W / 2 - 0.006, H / 2, -0.06, g); box(W, 0.012, 0.12, mat, 0, H - 0.006, -0.06, g);
+    }
+    function lever(p, x, y, z, mat, len, rose) {
+      box(len, 0.018, 0.02, mat, x - len / 2 + 0.01, y, z + 0.045, p); mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.045, 10), mat, x, y, z + 0.022, p).rotation.x = Math.PI / 2;
+      box(0.018, 0.06, 0.006, mat, x, y, z + 0.003, p);
+      if (rose) mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.008, 20), mat, x, y - 0.075, z + 0.004, p).rotation.x = Math.PI / 2;
+    }
+    function frameLeaf(p, W, H, glassMat, fluted) {                                    // 极窄黑铝框 + 玻璃（在铰链组里，x 从 0 到 W）
+      var f = 0.022, t = 0.04, z = 0;
+      box(f, H, t, DM.alu, f / 2, H / 2, z, p); box(f, H, t, DM.alu, W - f / 2, H / 2, z, p); box(W, f, t, DM.alu, W / 2, H - f / 2, z, p); box(W, f, t, DM.alu, W / 2, f / 2, z, p);
+      var gw = W - 2 * f, gh = H - 2 * f;
+      mesh(new THREE.PlaneGeometry(gw, gh), glassMat, W / 2, H / 2, z + 0.002, p, { noCast: true });
+      if (fluted) {
+        var pitch = 0.016, n = Math.floor(gw / pitch), geos = [];
+        for (var i = 0; i < n; i++) { var cg = new THREE.CylinderGeometry(0.0075, 0.0075, gh, 6, 1, true, 0, Math.PI); cg.rotateY(-Math.PI / 2); cg.translate(f + pitch / 2 + i * pitch + (gw - n * pitch) / 2, H / 2, z + 0.004); geos.push(cg); }
+        var pos = [], nor = [], len = 0; geos.forEach(function (gg) { var q = gg.toNonIndexed(); pos.push(q.attributes.position.array); nor.push(q.attributes.normal.array); len += q.attributes.position.array.length; gg.dispose(); });
+        var P = new Float32Array(len), N = new Float32Array(len), o = 0; for (i = 0; i < pos.length; i++) { P.set(pos[i], o); N.set(nor[i], o); o += pos[i].length; }
+        var mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(P, 3)); mg.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+        mesh(mg, DM.flute, 0, 0, 0, p, { noCast: true });
+      }
+    }
+    function common(name, sub) {
+      return { name: name, sub: sub, group: '门', space: '门', params: { W: { label: '门洞宽', min: 0.6, max: 2, def: 0.9 }, H: { label: '门洞高', min: 1.9, max: 3.2, def: 2.4 } }, mats: [], handles: { len: { k: 'W' }, h: { k: 'H' } } };
+    }
+    function out(W, H, nm) { return { bx: W / 2 + 0.01, top: H + 0.01, zf: 0.06, zc: 0, hy: 1.2, info: nm + ' · 门洞 ' + Math.round(W * 1000) + ' × ' + Math.round(H * 1000) + ' · 执手中心高 1000' }; }
+    TYPES.mdDoorBlack = Object.assign(common('室内门 · 极简黑色平板', '极简 · 黑色哑光平板门扇 · 细门缝 · 黑色执手 + 圆形锁 · 贴墙放（门面朝前）'), {
+      build: function (g, P) {
+        var W = P.W, H = P.H; lining(g, W, H, DM.black);
+        box(W, 0.008, 0.01, DM.black, 0, H + 0.004, 0.005, g); box(0.008, H, 0.01, DM.black, -W / 2 - 0.004, H / 2, 0.005, g); box(0.008, H, 0.01, DM.black, W / 2 + 0.004, H / 2, 0.005, g);
+        var p = hinge(g, W); box(W - 0.006, H - 0.01, 0.045, DM.blackLeaf, W / 2, H / 2 + 0.005, -0.0225, p);
+        lever(p, W - 0.07, 1.0, 0, DM.alu, 0.14, true); return out(W, H, '黑色平板门');
+      }
+    });
+    TYPES.mdDoorGradient = Object.assign(common('室内门 · 极窄黑框渐变玻璃', '极简 · 22 mm 极窄黑铝框 · 琥珀到灰的渐变磨砂玻璃 · 黑色短执手'), {
+      build: function (g, P) {
+        var W = P.W, H = P.H; lining(g, W, H, DM.black);
+        var p = hinge(g, W); frameLeaf(p, W - 0.004, H - 0.006, DM.gradGlass, false);
+        lever(p, W - 0.06, 1.0, 0.02, DM.alu, 0.07, false); return out(W, H, '极窄黑框渐变玻璃门');
+      }
+    });
+    TYPES.mdDoorHidden = Object.assign(common('室内门 · 隐形门（无门套）', '极简 · 门扇与墙面齐平 · 4 mm 阴影缝 · 暖灰色 · 白色小执手'), {
+      build: function (g, P) {
+        var W = P.W, H = P.H; lining(g, W, H, DM.lining);
+        box(W + 0.008, 0.004, 0.006, DM.gap, 0, H + 0.002, 0.001, g); box(0.004, H, 0.006, DM.gap, -W / 2 - 0.002, H / 2, 0.001, g); box(0.004, H, 0.006, DM.gap, W / 2 + 0.002, H / 2, 0.001, g);
+        var p = hinge(g, W); box(W - 0.004, H - 0.008, 0.045, DM.greige, W / 2, H / 2 + 0.004, -0.0225, p);
+        lever(p, W - 0.07, 1.0, 0, DM.white, 0.1, false); return out(W, H, '隐形门');
+      }
+    });
+    TYPES.mdDoorFluted = Object.assign(common('室内门 · 极窄黑框长虹玻璃', '极简 · 22 mm 极窄黑铝框 · 长虹玻璃竖纹按门宽阵列 · 暖光透出 · 黑色短执手'), {
+      build: function (g, P) {
+        var W = P.W, H = P.H; lining(g, W, H, DM.black);
+        var p = hinge(g, W); frameLeaf(p, W - 0.004, H - 0.006, DM.fluteBack, true);
+        lever(p, W - 0.06, 1.0, 0.02, DM.alu, 0.07, false); return out(W, H, '极窄黑框长虹玻璃门');
+      }
+    });
+  })();
+// END CLAUDE_MINIMAL_DOORS_20261128
+// BEGIN CLAUDE_SOFT_SHADE_20261128 （窗帘：顶盒 + 横向分格柔纱/罗马帘）
+  (function () {
+    var fab = new THREE.MeshStandardMaterial({ color: 0xece5da, roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.94 });
+    var seam = new THREE.MeshStandardMaterial({ color: 0xcfc8bc, roughness: 0.9 });
+    var rail = new THREE.MeshStandardMaterial({ color: 0xdcdcda, roughness: 0.4, metalness: 0.2 });
+    function shade(g, L, H, B, n) {
+      var top = B + H, rh = 0.06; box(L + 0.02, rh, 0.07, rail, 0, top - rh / 2, 0.035, g);                   // 顶盒
+      var ph = (H - rh) / n;
+      for (var i = 0; i < n; i++) {
+        var y0 = top - rh - (i + 1) * ph, pg = new THREE.PlaneGeometry(L, ph, 1, 8), p = pg.attributes.position;
+        for (var k = 0; k < p.count; k++) { var t = (p.getY(k) + ph / 2) / ph; p.setZ(k, 0.012 * Math.sin(Math.PI * t)); }  // 每格微微鼓起
+        pg.computeVertexNormals(); mesh(pg, fab, 0, y0 + ph / 2, 0.04, g, { noCast: true });
+        box(L, 0.004, 0.006, seam, 0, y0, 0.042, g, { noCast: true });                                          // 分格缝
+      }
+      box(L, 0.018, 0.02, seam, 0, B + 0.009, 0.04, g);                                                         // 底杆
+    }
+    TYPES.mdSoftShade = {
+      name: '横格柔纱帘（罗马帘）', sub: '窗帘 · 白色顶盒 · 米白柔纱横向分格 · 格数按高度阵列 · 贴墙 / 贴窗放', group: '窗帘', space: '窗帘',
+      params: { L: { label: '帘宽', min: 0.5, max: 6, def: 1.8 }, H: { label: '帘高', min: 0.6, max: 3.2, def: 1.8 }, B: { label: '离地高度', min: 0, max: 1.6, def: 0.6 } },
+      mats: [], handles: { len: { k: 'L' }, h: { k: 'H' } },
+      build: function (g, P) {
+        var n = Math.max(3, Math.round((P.H - 0.06) / 0.2)); shade(g, P.L, P.H, P.B, n);
+        return { bx: P.L / 2, top: P.B + P.H, zf: 0.08, zc: 0.04, hy: P.B + P.H / 2, info: '帘 ' + Math.round(P.L * 1000) + ' × ' + Math.round(P.H * 1000) + ' · ' + n + ' 格 · 离地 ' + Math.round(P.B * 1000) + ' mm' };
+      }
+    };
+    TYPES.mdSoftShadeFull = Object.assign({}, TYPES.mdSoftShade, {
+      name: '落地横格柔纱帘', sub: '窗帘 · 顶盒贴顶 · 落地 · 横向分格', params: { L: { label: '帘宽', min: 0.8, max: 8, def: 3 }, H: { label: '帘高', min: 1.8, max: 3.4, def: 2.7 }, B: { label: '离地高度', min: 0, max: 0.3, def: 0.01 } }
+    });
+  })();
+// END CLAUDE_SOFT_SHADE_20261128
 // END USER_SIX_GROUP_MODELS_20261127
   queueMicrotask(()=>{if(!textureStarted){textureReady=true;textureResolve();}});
   function descriptors(){
@@ -9247,8 +9531,10 @@ cabinet(g,P){
   function addFDWFurniture(item,info,parent){
     const config=fdwSettings(info.key);if(!config?.type)return false;
     const d=fdwDescriptor(config.type);if(!d)return false;
-    const root=fdwBuild(config.type,config.params,config.dimensions),meta=root.userData.fdw,size=meta.size;
-    const slot=furnitureSlot(item.footprint),z=config.useSourceElevation?(config.floor||0)+meta.sourceCenter[1]/S:Math.min(...item.parts.map(p=>p.bottom));
+    const root=fdwBuild(config.type,config.params,config.dimensions),meta=root.userData.fdw;
+    if(config.piece){const keep=new Set(config.piece);let mi=0;const drop=[];root.traverse(o=>{if(o.isMesh){if(!keep.has(mi))drop.push(o);mi++;}});drop.forEach(o=>{o.parent.remove(o);o.geometry?.dispose();});meta.size=furnitureExactBounds(root).getSize(new THREE.Vector3()).toArray();}
+    const size=meta.size;
+    const slot=config.pieceOrigin?{x:config.pieceOrigin[0],y:config.pieceOrigin[1],angle:config.angle||0}:furnitureSlot(item.footprint),z=config.useSourceElevation?(config.floor||0)+meta.sourceCenter[1]/S:Math.min(...item.parts.map(p=>p.bottom));
     root.position.set(toWX(slot.x),z*S,toWZ(slot.y));root.rotation.y=config.angle??slot.angle;
     if(config.mount)poseMountedVent(root,config.mount,size,parent);
     else if(config.ventFlip){const center=new THREE.Vector3(0,size[1]/2,0),before=root.localToWorld(center.clone());root.rotateX(Math.PI);const after=root.localToWorld(center.clone());root.position.add(before.sub(after));}
@@ -9262,306 +9548,4 @@ cabinet(g,P){
   }
   function fdwDimensions(e){
     const meta=e.info.fdw,d=meta.descriptor;
-    const rows=Object.entries(d.params).filter(([k])=>!(fdwSettings(e.key)?.mount&&['Y','K'].includes(k))).filter(([k,p])=>!d.incoming||!(/颜色|款式|类型|样式|开角|级数|栏板|数量|椅数/.test(p.label)||['S','C','O','N','G','K'].includes(k))).map(([k,p])=>({k,label:p.label,v:Math.round(meta.params[k]*1000),min:Math.round(p.min*1000),max:Math.round((p.max??10)*1000),
-      axis:d.handles.h?.k===k||/高|离地/.test(p.label)?'y':d.handles.dep?.k===k||/深/.test(p.label)?'z':'x',shift:d.handles.h?.k!==k}));
-    for(const [axis,label,value] of [['x','整体宽',e.info.w],['y','整体高',e.info.h],['z','整体深',e.info.d]])
-      if(!rows.some(r=>r.axis===axis))rows.push({k:'size-'+axis,label,v:value,min:80,max:12000,axis,shift:axis!=='y'});
-    return fdwSettings(e.key)?.mount?rows.filter(r=>r.k!=='size-z'):rows;
-  }
-  function setFDWParameter(e,k,mm){
-    const conf=fdwSettings(e.key),d=e.info.fdw.descriptor,p=d.params[k],axis=k.startsWith('size-')?k.slice(5):null;if(!p&&!axis)return;
-    const old=e.root.userData.fdw.size;
-    if(axis){(conf.dimensions||={})[axis]=Math.max(.08,Math.min(12,Math.round(mm/10)*10/1000));}
-    else conf.params[k]=Math.max(p.min,Math.min(p.max??1e4,Math.round(mm/10)*10/1000));
-    const next=fdwBuild(conf.type,conf.params,conf.dimensions),size=next.userData.fdw.size;disposeFDW(next);
-    if(axis!=='y'&&d.handles.h?.k!==k){
-      const dx=(size[0]-old[0])/S/2,dz=(size[2]-old[2])/S/2,angle=e.root.rotation.y,pose=state.styleOffsets[e.key]||={};
-      pose.x=(pose.x||0)+Math.cos(angle)*dx+Math.sin(angle)*dz;
-      pose.y=(pose.y||0)+Math.sin(angle)*dx-Math.cos(angle)*dz;
-    }
-    const key=e.key,item=fdwItem(key),parent=e.root.parent;
-    surfaces=surfaces.filter(m=>m.userData.placementKey!==key);selectableMeshes=selectableMeshes.filter(m=>m.userData.placementKey!==key);
-    fdwRoots.delete(e.root);parent.remove(e.root);disposeFDW(e.root);
-    addFDWFurniture(item,{...e.info},parent);
-    const refreshed=placements.get(key);prepareSurfaces(refreshed.root,'cadFurniture');displaySurfaces();
-    state.selectedInfo={kind:'mesh',info:refreshed.info};updateOpeningSelectionOutline();syncNativeInputs(refreshed);syncQuick(refreshed,true);drawFDWInstancePlans();
-  }
-  function applyFDWChoice(type,allSame=false){
-    const item=fdwItem(fdwTargetId),d=fdwDescriptor(type);if(!item||!d)return;
-    const items=allSame?state.furniturePlan.models.filter(m=>m.name===item.name&&!removedObject('cad-furniture-'+m.id)):[item];
-    snapshotUndo();
-    for(const model of items){
-      const key='cad-furniture-'+model.id,face=model.massCabinet?.front,slot=furnitureSlot(model.footprint);
-      const angle=face?({y0:0,y1:Math.PI,x0:-Math.PI/2,x1:Math.PI/2})[face]:slot.angle;
-      state.overrides[fdwConfigKey(key)]={version:1,type,params:model===item?{...fdwPreviewParams}:fdwParams(d,model,ui('fdw-fit').checked),angle};
-    }
-    const bindings=state.overrides['library/fdw-bindings']||={};bindings[item.name]=type;
-    ui('fdw-library').close();rebuild3DScene();selectPlacement(fdwTargetId);saveLocal();
-    showToast('已替换 '+items.length+' 件：'+d.name);
-  }
-  function restoreFDWChoice(){
-    if(!fdwTargetId)return;snapshotUndo();const previous=fdwSettings(fdwTargetId);for(const key of previous?.companionKeys||[])delete state.overrides['edit/deleted/'+key];delete state.overrides[fdwConfigKey(fdwTargetId)];
-    ui('fdw-library').close();rebuild3DScene();selectPlacement(fdwTargetId);saveLocal();
-  }
-  function batchFDWBindings(){
-    const bindings=state.overrides['library/fdw-bindings']||{},models=state.furniturePlan?.models||[];
-    const targets=models.filter(m=>bindings[m.name]&&!removedObject('cad-furniture-'+m.id)&&fdwDescriptor(bindings[m.name]));
-    if(!targets.length){showToast('先替换一个体块，记录名称对应关系后再批量替换');return;}
-    snapshotUndo();
-    for(const item of targets){const type=bindings[item.name],key='cad-furniture-'+item.id,slot=furnitureSlot(item.footprint),face=item.massCabinet?.front;
-      state.overrides[fdwConfigKey(key)]={version:1,type,params:fdwParams(fdwDescriptor(type),item,true),angle:face?({y0:0,y1:Math.PI,x0:-Math.PI/2,x1:Math.PI/2})[face]:slot.angle};}
-    ui('fdw-library').close();rebuild3DScene();saveLocal();showToast('已按名称对应关系替换 '+targets.length+' 件家具');
-  }
-  let fdwPlanLines=null,fdwPlanSegments=[];
-  function drawFDWInstancePlans(){
-    if(fdwPlanLines){fdwPlanLines.parent?.remove(fdwPlanLines);fdwPlanLines.geometry.dispose();fdwPlanLines=null;}
-    fdwPlanSegments=[];
-    for(const item of state.furniturePlan?.models||[]){
-      const key='cad-furniture-'+item.id;if(!item.libraryAdded||removedObject(key))continue;
-      const entry=placements.get(key);if(!entry?.root.userData.fdw)continue;
-      const [w,,d]=entry.root.userData.fdw.size;
-      entry.root.updateWorldMatrix(true,false);
-      const points=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([x,z])=>{
-        const world=entry.root.localToWorld(new THREE.Vector3(x,0,z)),local=groups.cadFurniture.worldToLocal(world),point=fromW(local.x,local.z);
-        return [point.x,point.y];
-      });
-      for(let i=0;i<4;i++){const a=points[i],b=points[(i+1)%4];fdwPlanSegments.push({x1:a[0],y1:a[1],x2:b[0],y2:b[1]});}
-    }
-    if(!fdwPlanSegments.length)return;
-    const positions=fdwPlanSegments.flatMap(l=>[toWX(l.x1),.045,toWZ(l.y1),toWX(l.x2),.045,toWZ(l.y2)]);
-    fdwPlanLines=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(positions,3)),furniturePlanMaterial);
-    groups.furniturePlan.add(fdwPlanLines);
-  }
-  function fdwAdditionAnchor(group){
-    const item=group==='空调风口'?null:fdwItem(fdwTargetId),alignment=state.furniturePlan?.alignment||{x:0,y:0};
-    if(item){const b=polyBounds(item.footprint);return {x:b.cx+(alignment.x||0),y:b.cy+(alignment.y||0),floor:Math.min(...item.parts.map(p=>p.bottom))};}
-    const models=(state.furniturePlan?.models||[]).filter(m=>!removedObject('cad-furniture-'+m.id));
-    const hint=/厨房/.test(group)?models.filter(m=>/冰箱|岛台|灶台|电器柜/.test(m.name)):[];
-    if(hint.length){const points=hint.map(m=>polyBounds(m.footprint));return {x:points.reduce((s,p)=>s+p.cx,0)/points.length+(alignment.x||0),y:points.reduce((s,p)=>s+p.cy,0)/points.length+(alignment.y||0),floor:0};}
-    const view=fromW(cam.target.x,cam.target.z),rooms=cameraEligibleRooms();
-    const room=rooms.find(r=>r.outline?ptInPoly(view.x,view.y,r.outline):r.strips?.some(t=>view.x>=t.x0&&view.x<=t.x1&&view.y>=t.y0&&view.y<=t.y1))
-      ||[...rooms].sort((a,b)=>b.areaM2-a.areaM2)[0];
-    if(room){const pair=planRoomCameraPair(room),center=pair[0]?.center||[room.bounds.cx,room.bounds.cy];return {x:center[0],y:center[1],floor:room.floorZ||0};}
-    return {x:view.x,y:view.y,floor:0};
-  }
-  function fdwGroupRecipe(group){
-    if(group==='极简风格 · 厨房')return [
-      {type:'kcTallUnit',x:-1.84,z:-2.8,angle:0},
-      {type:'kcSinkRun',x:1.05,z:-2.8,angle:0,params:{L:2.6}},
-      {type:'kcHoodRun',x:3.1,z:-.9,angle:-Math.PI/2,params:{L:3.2}},
-      {type:'kcIsland',x:0,z:-.95,angle:0}
-    ];
-    // Other folders form a compact catalogue arrangement, retaining each model's real size.
-    const result=[];let x=0,z=0,rowDepth=0;
-    for(const d of fdwCatalog.filter(d=>d.group===group)){
-      const P=fdwParams(d,null,false),root=fdwBuild(d.id,P),[w,,depth]=root.userData.fdw.size;
-      disposeFDW(root);
-      if(x>0&&x+w>8){x=0;z+=rowDepth+.5;rowDepth=0;}
-      result.push({type:d.id,x:x+w/2,z:z+depth/2,angle:0,centered:true,params:P});x+=w+.5;rowDepth=Math.max(rowDepth,depth);
-    }
-    return result;
-  }
-  function appendFDWModels(recipes,group){
-    if(!recipes.length)return [];
-    if(!state.segments.length){showToast('先打开结构户型，再应用模型','warn');return [];}
-    const anchor=fdwAdditionAnchor(group),drafts=[],combined=new THREE.Box3();
-    for(const recipe of recipes){
-      const d=fdwDescriptor(recipe.type);if(!d)continue;
-      const P=recipe.params||fdwParams(d,null,false),root=fdwBuild(recipe.type,P),meta=root.userData.fdw,angle=recipe.angle||0;
-      const source=meta.sourceCenter,c=Math.cos(angle),sn=Math.sin(angle);
-      const x=recipe.centered?recipe.x:recipe.x+c*source[0]+sn*source[2],z=recipe.centered?recipe.z:recipe.z-sn*source[0]+c*source[2];
-      root.position.set(x,meta.sourceCenter[1],z);root.rotation.y=angle;
-      combined.union(new THREE.Box3().setFromObject(root));
-      drafts.push({d,params:{...meta.params},size:meta.size,x,z,angle,mount:recipe.mount});disposeFDW(root);
-    }
-    if(!drafts.length)return [];
-    const center=combined.getCenter(new THREE.Vector3());
-    snapshotUndo();
-    if(!state.furniturePlan)state.furniturePlan={name:'模型库应用',lines:[],notes:[],tagNotes:[],references:[],snapCenters:[],models:[],alignment:{x:0,y:0,method:'manual',matches:0},libraryOnly:true,massingOnly:true};
-    const plan=state.furniturePlan;plan.models||=[];
-    const alignment=plan.alignment||{x:0,y:0},keys=[];
-    for(const part of drafts){
-      const id='library-'+crypto.randomUUID(),key='cad-furniture-'+id;
-      const x=anchor.x+(part.x-center.x)/S-(alignment.x||0),y=anchor.y-(part.z-center.z)/S-(alignment.y||0),w=part.size[0]/S,depth=part.size[2]/S;
-      const c=Math.cos(part.angle),sn=Math.sin(part.angle);
-      const footprint=[[-w/2,-depth/2],[w/2,-depth/2],[w/2,depth/2],[-w/2,depth/2]].map(([u,v])=>[x+c*u+sn*v,y+sn*u-c*v]);
-      plan.models.push({id,name:part.d.name,libraryAdded:true,massPlaceholder:true,heightAssumed:false,displayNameEdited:true,namingVersion:1,footprint,
-        parts:[{outline:footprint,bottom:anchor.floor,top:anchor.floor+part.size[1]/S,finish:'oak'}]});
-      state.overrides[fdwConfigKey(key)]={version:1,type:part.d.id,params:part.params,angle:part.angle,useSourceElevation:true,floor:anchor.floor,...(part.mount?{mount:part.mount}:{})};
-      keys.push(key);
-    }
-    ui('fdw-library').close();state.vis.cadFurniture=true;document.querySelector('input[data-vis="cadFurniture"]').checked=true;
-    if(state.viewMode==='2d')setViewMode('3d',false,true);else rebuild3DScene();
-    if(keys[0])selectPlacement(keys[0]);saveLocal();
-    showToast('已应用 '+keys.length+' 件模型及原贴图，可逐件移动、调尺寸或删除');
-    return keys;
-  }
-  let fdwInsertBusy=false;
-  async function addFDWSelected(){
-    if(fdwInsertBusy||!fdwChoice||!fdwPreviewParams)return [];
-    const type=fdwChoice,d=fdwDescriptor(type),config=fdwSettings(fdwTargetId);
-    fdwInsertBusy=true;syncFDWActions();
-    try{
-      const keys=appendFDWModels([{type,params:{...fdwPreviewParams},x:0,z:0,angle:d.group==='空调风口'?0:config?.angle||0,centered:true}],d.group);
-      if(keys.length)await stashDocument();
-      return keys;
-    }catch(error){showToast('模型应用或保存未完成：'+error.message,'warn');return [];}
-    finally{fdwInsertBusy=false;syncFDWActions();}
-  }
-  function addFDWGroup(){
-    const group=ui('fdw-group').value;if(!group){showToast('请选择一个空间分组，再整组应用');return;}
-    return appendFDWModels(fdwGroupRecipe(group),group);
-  }
-  function syncFDWActions(){
-    const item=fdwItem(fdwTargetId),group=ui('fdw-group').value,count=fdwCatalog.filter(d=>d.group===group).length;
-    ui('fdw-apply').disabled=!item||!fdwChoice;ui('fdw-apply').hidden=!item;
-    ui('fdw-add').disabled=!fdwChoice||fdwInsertBusy||!state.segments.length;ui('fdw-add').textContent=fdwInsertBusy?'正在应用…':'应用到模型中';ui('fdw-add').title=fdwChoice?'新增：'+fdwDescriptor(fdwChoice).name+'；保留已有物体':'先点选一款模型';ui('fdw-group-add').disabled=!group||!count;
-    ui('fdw-group-add').textContent=group?'应用本组全部 · '+count+' 件':'选择分组后可整组应用';
-    ui('fdw-restore').hidden=!item||item.libraryAdded||!fdwSettings(fdwTargetId);
-    ui('fdw-batch').hidden=!Object.keys(state.overrides['library/fdw-bindings']||{}).length;
-    syncSavedEntryDoorAction();const context=replacementTargets().find(t=>t.id===fdwCartContextId);ui('fdw-context').textContent=context?'当前选中：'+context.name+'。'+(selectedBaseDoorTarget()&&isSingleDoorModel(fdwChoice)?'点选一款门型，再点击“替换这一樘门”，只更换当前门。':'勾选模型加入清单，也可指定其他对象。'):'勾选模型加入清单，自动对应同类对象；点击模型图可放大预览。';
-  }
-  function drawFDWPreview(){
-    const canvas=ui('fdw-preview');if(!ui('fdw-library').open||!fdwPreview)return;
-    const image=renderPreview(fdwPreview,780,510,.4,.18);
-    if(image){canvas.width=image.width;canvas.height=image.height;canvas.getContext('2d').drawImage(image,0,0);}
-  }
-  function chooseFDW(id){
-    fdwChoice=id;disposeFDW(fdwPreview);
-    const d=fdwDescriptor(id),item=fdwItem(fdwTargetId),conf=fdwSettings(fdwTargetId);
-    const context=replacementTargets().find(t=>t.id===fdwCartContextId);
-    fdwPreviewParams=conf?.type===id?{...conf.params}:context?.kind==='architecture'&&replacementCompatible(d,context)?fdwArchitectureParams(d,context.target):fdwParams(d,d.group==='空调风口'&&item&&!/风口/.test(item.name)?null:item,ui('fdw-fit').checked);
-    fdwPreview=fdwBuild(id,fdwPreviewParams);
-    ui('fdw-model-title').textContent=d.name;ui('fdw-model-description').textContent=d.description;
-    ui('fdw-model-size').textContent=[fdwPreview.userData.fdw.size[0],fdwPreview.userData.fdw.size[2],fdwPreview.userData.fdw.size[1]].map(v=>Math.round(v/S)).join(' × ')+' mm';
-    ui('fdw-param-note').textContent=fdwPreview.userData.fdw.result.info||'使用原模型参数阵列规则';
-    for(const b of ui('fdw-choices').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.id===id));
-    syncFDWActions();
-    requestAnimationFrame(drawFDWPreview);ensureFDW().ready.then(()=>{if(fdwChoice===id)drawFDWPreview();});
-  }
-  function drawFDWChoices(){
-    const group=ui('fdw-group').value,search=ui('fdw-search').value.trim().toLowerCase(),list=ui('fdw-choices');list.replaceChildren();
-    const choices=fdwCatalog.filter(d=>(!group||d.group===group)&&(!search||(d.name+' '+d.description).toLowerCase().includes(search)));
-    for(const d of choices){
-      const b=document.createElement('button');b.type='button';b.dataset.id=d.id;b.className='fdw-choice';
-      const img=document.createElement('img');img.alt=d.name+' 模型预览';img.width=300;img.height=195;
-      const label=document.createElement('strong');label.textContent=d.name;b.append(img,label);b.onclick=()=>{setReplacementCartView(false);chooseFDW(d.id);};
-      const card=document.createElement('div');card.className='fdw-cart-card';card.append(b);
-      const checkLabel=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.dataset.cartType=d.id;check.checked=replacementCart().some(r=>r.type===d.id);check.setAttribute('aria-label','加入替换清单：'+d.name);check.onchange=()=>toggleReplacementCart(d.id,check.checked);checkLabel.append(check,document.createTextNode('加入清单'));card.append(checkLabel);list.append(card);
-      if(fdwThumbs.has(d.id))img.src=fdwThumbs.get(d.id);else{
-        fdwThumbObserver.observe(b);
-      }
-    }
-    ui('fdw-count').textContent=choices.length+' / '+fdwCatalog.length+' 款';syncReplacementCart();
-    if(choices.length)chooseFDW(choices.some(d=>d.id===fdwChoice)?fdwChoice:choices[0].id);
-    else{disposeFDW(fdwPreview);fdwPreview=null;fdwChoice=null;ui('fdw-model-title').textContent='没有匹配的模型';syncFDWActions();}
-  }
-  const fdwThumbObserver=new IntersectionObserver(entries=>{
-    for(const e of entries)if(e.isIntersecting){fdwThumbObserver.unobserve(e.target);const id=e.target.dataset.id,img=e.target.querySelector('img');
-      requestAnimationFrame(()=>{if(!e.target.isConnected)return;const root=fdwBuild(id,fdwParams(fdwDescriptor(id),null,false)),canvas=renderPreview(root,300,195,.4,.18);
-        if(canvas){const url=canvas.toDataURL('image/png');fdwThumbs.set(id,url);img.src=url;}disposeFDW(root);});
-    }
-  });
-  function openFDWLibrary(key=state.selectedInfo?.info?.key){
-    moveMenu.hidden=true;ensureFDW();ui('fdw-search').value='';fdwTargetId=fdwItem(key)?key:null;fdwCartContextId=replacementTargets().find(t=>t.key===key||t.target?.key===key)?.id||null;ui('fdw-same').checked=false;
-    const sel=ui('fdw-target');sel.replaceChildren(new Option('先选择要替换的家具体块',''));
-    for(const m of (state.furniturePlan?.models||[]).filter(m=>!removedObject('cad-furniture-'+m.id)))sel.add(new Option(m.name,'cad-furniture-'+m.id));sel.value=fdwTargetId||'';
-    if(!ui('fdw-group').options.length){ui('fdw-group').add(new Option('全部风格',''));for(const group of [...new Set([...fdwCatalog.filter(d=>d.incoming).map(d=>d.group),...fdwCatalog.map(d=>d.group)])])ui('fdw-group').add(new Option(group,group));}
-    const current=fdwSettings(fdwTargetId);
-    if(current){fdwChoice=current.type;ui('fdw-group').value=fdwDescriptor(current.type).group;}
-    else if(fdwTargetId){const item=fdwItem(fdwTargetId),cat=replacementCategory(item.name),match=fdwCatalog.find(d=>replacementCategory(d.name,d.group,d.id)===cat);ui('fdw-group').value=match?.group||'';}
-    else if(!ui('fdw-group').value)ui('fdw-group').value=fdwCatalog.find(d=>d.incoming)?.group||'';
-    const context=replacementTargets().find(t=>t.id===fdwCartContextId);
-    if(context?.kind==='architecture'){const group={door:'门',gate:'门',stair:'楼梯',elevator:'电梯'}[context.category];if(group)ui('fdw-group').value=group;}
-    for(const dialog of document.querySelectorAll('dialog[open]'))if(dialog!==ui('fdw-library'))dialog.close();
-    if(!ui('fdw-library').open)ui('fdw-library').showModal();drawFDWChoices();syncReplacementCart();
-  }
-
-  // BEGIN SAVED_ENTRY_DOORS
-  const savedEntryDoorIds=Object.freeze(['lqEntryDoor','lqEntryDoorB','lqEntryDoorC']);
-  let entryDoorApplyBusy=false;
-  function isSingleDoorModel(id){const d=fdwDescriptor(id);return !!d&&replacementCategory(d.name,d.group,d.id)==='door';}
-  function selectedBaseDoorTarget(){
-    return replacementTargets().find(t=>t.id===fdwCartContextId&&t.kind==='architecture'&&['door','gate'].includes(t.category)&&['door','custom-door'].includes(t.target.type));
-  }
-  function syncSavedEntryDoorAction(){
-    const panel=ui('fdw-door-action');if(!panel)return;
-    const isDoor=isSingleDoorModel(fdwChoice),single=!!selectedBaseDoorTarget();panel.hidden=!isDoor;ui('fdw-door-replace').hidden=!isDoor;ui('fdw-add').hidden=isDoor&&single;ui('fdw-cart-apply').hidden=isDoor&&single;if(!isDoor)return;
-    const select=ui('fdw-door-base'),old=fdwCartContextId;
-    select.replaceChildren(new Option('请选择基础门，或先在模型中点选一樘门',''));
-    for(const target of replacementTargets().filter(t=>t.kind==='architecture'&&['door','gate'].includes(t.category)&&['door','custom-door'].includes(t.target.type))){
-      const spec=componentSpec(target.target);select.add(new Option(target.name+' · 门洞 '+Math.round(spec.size[0])+' × '+Math.round(spec.size[2])+' mm',target.id));
-    }
-    select.value=old||'';const target=selectedBaseDoorTarget();
-    ui('fdw-door-replace').disabled=!target||entryDoorApplyBusy;
-    ui('fdw-door-replace').textContent=entryDoorApplyBusy?'正在替换…':'替换这一樘门';
-    ui('fdw-door-note').textContent=target?'只替换这樘门，沿用原门洞、位置、标高和朝向。':'选择一樘门，再选择门型；每次只替换当前目标。';
-  }
-  async function replaceSelectedBaseDoor(type=fdwChoice){
-    const target=selectedBaseDoorTarget(),d=isSingleDoorModel(type)&&fdwDescriptor(type);
-    if(!target||!d||entryDoorApplyBusy)return false;
-    entryDoorApplyBusy=true;syncSavedEntryDoorAction();const previous=structuredClone(state.overrides);
-    try{
-      const params=fdwArchitectureParams(d,target.target),trial=fdwBuild(type,params);disposeFDW(trial);
-      snapshotUndo();state.overrides[fdwArchitectureKey(target.target)]={version:1,type,params,angle:0};
-      rebuild3DScene();saveLocal();await stashDocument();ui('fdw-library').close();componentReselect(componentTarget(target.key));
-      showToast('已替换当前门：'+d.name+'，原门洞尺寸保持');return true;
-    }catch(error){state.overrides=previous;rebuild3DScene();showToast('替换未完成：'+error.message,'warn');return false;}
-    finally{entryDoorApplyBusy=false;syncSavedEntryDoorAction();}
-  }
-  function setupSavedEntryDoors(){
-    const panel=document.createElement('section');panel.id='fdw-door-action';panel.hidden=true;
-    const title=document.createElement('strong');title.textContent='单樘门替换';
-    const select=document.createElement('select');select.id='fdw-door-base';select.setAttribute('aria-label','选择要替换的基础门');
-    select.onchange=()=>{fdwCartContextId=select.value||null;if(fdwChoice)chooseFDW(fdwChoice);};
-    const button=document.createElement('button');button.id='fdw-door-replace';button.type='button';button.className='primary';button.textContent='替换当前门';button.onclick=()=>replaceSelectedBaseDoor();
-    const note=document.createElement('small');note.id='fdw-door-note';note.setAttribute('role','status');
-    panel.append(title,select,note);ui('fdw-library').querySelector('footer').append(button);ui('fdw-preview').before(panel);syncSavedEntryDoorAction();
-  }
-  // END SAVED_ENTRY_DOORS
-
-  function setupFDWLibrary(){
-    const button=document.createElement('button');button.type='button';button.className='btn';button.id='fdw-open';button.textContent='模型库 · 选择与替换';button.onclick=()=>openFDWLibrary();
-    ui('cad-furniture-controls').after(button);
-    const original=ui('architectural-library-open');if(original){const shortcut=button.cloneNode(true);shortcut.id='fdw-library-nav';shortcut.onclick=()=>{ui('reference-library')?.close();openFDWLibrary();};original.after(shortcut);}
-    ui('fdw-close').onclick=()=>ui('fdw-library').close();
-    ui('fdw-library').addEventListener('close',()=>{disposeFDW(fdwPreview);fdwPreview=null;});
-    ui('fdw-group').onchange=drawFDWChoices;ui('fdw-search').oninput=drawFDWChoices;
-    ui('fdw-target').onchange=()=>{fdwTargetId=ui('fdw-target').value||null;if(fdwChoice)chooseFDW(fdwChoice);};
-    ui('fdw-fit').onchange=()=>{if(fdwChoice)chooseFDW(fdwChoice);};
-    ui('fdw-apply').onclick=()=>applyFDWChoice(fdwChoice,false);ui('fdw-apply').textContent='替换这一件';ui('fdw-apply').title='只替换当前选中的模型，保留其他模型';
-    ui('fdw-restore').onclick=restoreFDWChoice;ui('fdw-batch').onclick=batchFDWBindings;
-    ui('fdw-add').onclick=addFDWSelected;ui('fdw-group-add').onclick=addFDWGroup;setupReplacementCart();setupSavedEntryDoors();
-  }
-
-  // BEGIN REPLACEMENT_CART
-  const replacementCartKey='library/replacement-cart-v1';
-  let replacementCartBusy=false,replacementCartOpen=false,fdwCartContextId=null;
-  function replacementCart(){return state.overrides[replacementCartKey]||[];}
-  function replacementCategory(name,group='',id=''){
-    if(group==='门'||/EntryDoor/.test(id))return 'door';
-    if(group==='电梯'||/电梯/.test(name))return 'elevator';
-    if(group==='楼梯'||/楼梯/.test(name))return 'stair';
-    if(group==='空调风口'||/风口/.test(name))return 'vent';
-    if(/CloudDining/.test(id)||/餐桌椅组合|餐桌组合/.test(name))return 'dining-set';
-    if(/CloudTable/.test(id)||/餐桌/.test(name))return 'dining';
-    if(/Chair/.test(id)||/餐椅/.test(name))return 'chair';
-    if(/OvenTower/.test(id)||/电器柜|烤箱高柜/.test(name))return 'appliance';
-    if(/TallFlush/.test(id)||/高柜|通顶柜|衣柜|衣帽柜/.test(name))return 'tall';
-    if(/WineBar/.test(id)||/酒柜|餐边柜/.test(name))return 'wine';
-    if(/沙发/.test(name))return 'sofa';
-    if(/床头/.test(name))return 'bedside';
-    if(/床/.test(name))return 'bed';
-    if(/茶几/.test(name))return 'coffee';
-    if(/吊柜/.test(name))return 'upper';
-    if(/橱柜|地柜/.test(name))return 'base';
-    if(/柜/.test(name))return 'cabinet';
-    return 'other';
-  }
-  function replacementTargets(){
-    const targets=(state.furniturePlan?.models||[]).filter(m=>!removedObject('cad-furniture-'+m.id)).map(m=>({id:'f:cad-furniture-'+m.id,key:'cad-furniture-'+m.id,name:m.name,kind:'furniture',category:replacementCategory(m.name),model:m}));
-    const seen=new Set();
-    for(const item of [...(state.bim?.stairsList||[]),...(state.bim?.elevators||[]),...(state.bim?.doors||[])]){
-      const t=componentTarget(item.key);if(!t)continue;const key=t.stair?.modelUnit?.key||t.key;
-      if(seen.has(key)||removedObject(key))continue;seen.add(key);
-      targets.push({id:'a:'+key,key,name:t.type==='stair
+    const rows=Object.entries(d.params).filter(([k])=>!(fdwSettings(e.key)?.mount&&['Y','K'].includes(k))).filter(([k,p])=>!d.incoming||!(/颜色|款式|类型|样式|开角|级数|栏板|数量|椅数/.test(p.label)||['S','C','O','N','G','K'].includes(k))).map(([k,p])=>({k,label:p.label,v:Math.round(meta.params[k]*1000),min:Math.round(p.
